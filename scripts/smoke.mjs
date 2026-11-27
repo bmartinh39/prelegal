@@ -133,8 +133,27 @@ for (const [templateId, values] of Object.entries(templates)) {
   assert.equal(view.question, null, `${templateId}: el cuestionario no se completó`);
   assert.equal(view.document.incomplete, false, `${templateId}: el documento sigue incompleto`);
 
+  const edited = view.answered.find((item) => item.question.type === 'text');
+  assert.ok(edited, `${templateId}: no hay respuestas de texto para cambiar`);
+  const newValue = `${edited.value} (modificado)`;
+  view = await post(`/api/drafts/${id}/messages`, {
+    text: newValue,
+    questionKey: edited.question.key,
+  });
+  if (view.confirmation) {
+    view = await post(`/api/drafts/${id}/messages`, { text: 'sí' });
+  }
+  assert.ok(
+    JSON.stringify(view.document.blocks).includes(newValue),
+    `${templateId}: el cambio de «${edited.question.label}» no llegó al documento`,
+  );
+
   const page = await fetch(`${baseUrl}/drafts/${id}`);
   assert.equal(page.status, 200);
+  assert.ok(
+    (await page.text()).includes(newValue),
+    `${templateId}: la página no muestra el cambio`,
+  );
 
   const exportResponse = await fetch(`${baseUrl}/api/drafts/${id}/export/docx`);
   assert.equal(exportResponse.status, 200);

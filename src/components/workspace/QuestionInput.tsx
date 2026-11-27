@@ -2,18 +2,32 @@
 
 import { Send } from 'lucide-react';
 import { useState } from 'react';
-import type { AnswerValue, Question } from '@/document/types';
+import type { AnswerValue } from '@/document/types';
+import type { QuestionView } from '@/server/drafts';
 
 interface QuestionInputProps {
-  question: Question;
+  question: QuestionView;
   busy: boolean;
   onSendText: (text: string) => void;
   onAnswer: (key: string, value: AnswerValue) => void;
+  /** Current answer, used to pre-fill the input when changing an earlier answer. */
+  initialValue?: AnswerValue;
 }
 
-export function QuestionInput({ question, busy, onSendText, onAnswer }: QuestionInputProps) {
-  const [text, setText] = useState('');
-  const [value, setValue] = useState('');
+function toInputText(value: AnswerValue | undefined): string {
+  if (value === undefined || value === null || typeof value === 'boolean') return '';
+  return Array.isArray(value) ? value.join('\n') : String(value);
+}
+
+export function QuestionInput({
+  question,
+  busy,
+  onSendText,
+  onAnswer,
+  initialValue,
+}: QuestionInputProps) {
+  const [text, setText] = useState(() => toInputText(initialValue));
+  const [value, setValue] = useState(() => toInputText(initialValue));
 
   const submitText = () => {
     const trimmed = text.trim();

@@ -8,7 +8,8 @@
       "!.data",
       "!coverage",
       "!test-results",
-      "!playwright-report"
+      "!playwright-report",
+      "!next-env.d.ts"
     ]
   },
   "formatter": {

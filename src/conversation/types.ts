@@ -8,6 +8,7 @@ export type ChatMessageKind =
   | 'answer'
   | 'clarification'
   | 'confirmation'
+  | 'update'
   | 'completion';
 
 export interface ChatMessage {
@@ -23,6 +24,7 @@ export interface PendingConfirmation {
   key: string;
   value: AnswerValue;
   questionLabel: string;
+  provenance: 'user' | 'ai';
 }
 
 export interface ConversationState {

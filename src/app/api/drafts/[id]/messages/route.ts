@@ -7,6 +7,7 @@ export const runtime = 'nodejs';
 
 const bodySchema = z.object({
   text: z.string().trim().min(1, 'Escribe una respuesta.').max(4000),
+  questionKey: z.string().min(1).optional(),
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -19,7 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   try {
-    const view = await getDraftService().sendMessage(id, parsed.data.text);
+    const view = await getDraftService().sendMessage(id, parsed.data.text, parsed.data.questionKey);
     if (!view) {
       return NextResponse.json({ error: 'Borrador no encontrado.' }, { status: 404 });
     }

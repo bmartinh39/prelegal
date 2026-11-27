@@ -24,7 +24,15 @@ const chatMessageSchema = z.object({
   id: z.string(),
   role: z.enum(['assistant', 'user']),
   text: z.string(),
-  kind: z.enum(['greeting', 'question', 'answer', 'clarification', 'confirmation', 'completion']),
+  kind: z.enum([
+    'greeting',
+    'question',
+    'answer',
+    'clarification',
+    'confirmation',
+    'update',
+    'completion',
+  ]),
   questionKey: z.string().optional(),
   createdAt: z.string(),
 });
@@ -36,6 +44,7 @@ const conversationSchema = z.object({
       key: z.string(),
       value: answerValueSchema,
       questionLabel: z.string(),
+      provenance: z.enum(['user', 'ai']).default('user'),
     })
     .nullable(),
 });
@@ -112,10 +121,11 @@ export class DraftRepository {
       const result = this.database
         .prepare(
           `UPDATE drafts
-           SET answers = ?, conversation = ?, revision = ?, updated_at = ?
+           SET template_version = ?, answers = ?, conversation = ?, revision = ?, updated_at = ?
            WHERE id = ?`,
         )
         .run(
+          record.templateVersion,
           JSON.stringify(record.answers),
           JSON.stringify(record.conversation),
           record.revision,

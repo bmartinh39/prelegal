@@ -22,22 +22,46 @@ describe('acuerdo de piloto', () => {
     expect(clauseText(document.blocks, 'Precio')).toContain('no tiene coste');
   });
 
-  it('incluye protección de datos y exclusividad solo cuando se confirman', () => {
+  it('exige el encargo del artículo 28 antes de tratar datos personales', () => {
+    const withData = renderDocument(softwarePilot, confirmed(pilotValues));
+    const clause = clauseText(withData.blocks, 'Protección de datos');
+    expect(clause).toContain('artículo 28');
+    expect(clause).toContain('Antes de que el Proveedor acceda');
+
+    const withoutData = renderDocument(
+      softwarePilot,
+      confirmed({ ...pilotValues, dataProcessing: false }),
+    );
+    expect(clauseText(withoutData.blocks, 'Protección de datos')).toContain(
+      'datos ficticios o anonimizados',
+    );
+  });
+
+  it('no presupone la respuesta sobre datos personales mientras falta', () => {
+    const { dataProcessing: _omitted, ...rest } = pilotValues;
+    const document = renderDocument(softwarePilot, confirmed(rest));
+    const clause = clauseText(document.blocks, 'Protección de datos');
+    expect(clause).toContain('Pendiente');
+    expect(clause).not.toContain('datos ficticios o anonimizados');
+  });
+
+  it('incluye exclusividad solo cuando se confirma', () => {
     const document = renderDocument(softwarePilot, confirmed(pilotValues));
-    expect(clauseText(document.blocks, 'Protección de datos')).toContain('artículo 28');
     expect(clauseText(document.blocks, 'Exclusividad')).toContain('competidores');
 
     const without = renderDocument(
       softwarePilot,
-      confirmed({ ...pilotValues, dataProcessing: false, exclusivity: false }),
+      confirmed({ ...pilotValues, exclusivity: false }),
     );
-    expect(
-      without.blocks.some(
-        (block) => block.type === 'clause' && block.title === 'Protección de datos',
-      ),
-    ).toBe(false);
     expect(
       without.blocks.some((block) => block.type === 'clause' && block.title === 'Exclusividad'),
     ).toBe(false);
+  });
+
+  it('rechaza limitar la responsabilidad a lo abonado en un piloto gratuito', () => {
+    const question = softwarePilot.question('liabilityCap');
+    const answers = confirmed({ ...pilotValues, fees: 'free' });
+    expect(question?.validate?.('fees-paid', answers)).toMatch(/gratuito/);
+    expect(question?.validate?.('amount', answers)).toBeNull();
   });
 });

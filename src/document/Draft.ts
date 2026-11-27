@@ -14,6 +14,28 @@ import { isPresent, validateAnswer } from './validation';
 
 export class AnswerValidationError extends Error {}
 
+/**
+ * Drops answers whose question no longer applies, or whose value is no longer valid,
+ * after another answer changed. The interview then asks them again.
+ */
+function withoutStaleAnswers(template: TemplateVersion, answers: Answers): Answers {
+  const result = { ...answers };
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const question of template.questions) {
+      const current = result[question.key];
+      if (!current) continue;
+      const applies = question.when?.(result) ?? true;
+      if (!applies || validateAnswer(question, current.value, result)) {
+        delete result[question.key];
+        changed = true;
+      }
+    }
+  }
+  return result;
+}
+
 export interface DraftSnapshot {
   id: string;
   templateId: TemplateId;
@@ -69,6 +91,31 @@ export class Draft {
     );
   }
 
+  /**
+   * Moves a draft started on an older version of `template` onto the current version.
+   * Answers that the new version no longer asks for, or no longer accepts, are dropped
+   * so the interview asks them again. Unconfirmed proposals are discarded.
+   */
+  static upgrade(template: TemplateVersion, snapshot: DraftSnapshot, now: string): Draft {
+    template.assertGeneratable();
+    if (snapshot.templateId !== template.id) {
+      throw new Error('El borrador pertenece a otra plantilla.');
+    }
+    const kept = Object.fromEntries(
+      Object.entries(snapshot.answers).filter(
+        ([key, answer]) => template.question(key) && answer.state === 'confirmed',
+      ),
+    );
+    return new Draft(
+      snapshot.id,
+      template,
+      withoutStaleAnswers(template, kept),
+      snapshot.revision + 1,
+      snapshot.createdAt,
+      now,
+    );
+  }
+
   get nextQuestion(): Question | null {
     return new InterviewEngine(this.template).nextQuestion(this.answers);
   }
@@ -102,7 +149,7 @@ export class Draft {
     return new Draft(
       this.id,
       this.template,
-      { ...this.answers, [key]: answer },
+      withoutStaleAnswers(this.template, { ...this.answers, [key]: answer }),
       this.revision + 1,
       this.createdAt,
       now,
@@ -128,7 +175,14 @@ export class Draft {
     if (!this.answers[key]) return this;
     const answers = { ...this.answers };
     delete answers[key];
-    return new Draft(this.id, this.template, answers, this.revision + 1, this.createdAt, now);
+    return new Draft(
+      this.id,
+      this.template,
+      withoutStaleAnswers(this.template, answers),
+      this.revision + 1,
+      this.createdAt,
+      now,
+    );
   }
 
   render(options?: RenderOptions): RenderedDocument {

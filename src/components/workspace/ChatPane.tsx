@@ -1,10 +1,11 @@
 'use client';
 
-import { Bot, CheckCircle2, Loader2 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Bot, CheckCircle2, ListChecks, Loader2, MessageSquare, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '@/conversation/types';
 import type { AnswerValue } from '@/document/types';
-import type { DraftView } from '@/server/drafts';
+import type { AnsweredQuestion, DraftView } from '@/server/drafts';
+import { AnswersPanel } from './AnswersPanel';
 import { QuestionInput } from './QuestionInput';
 
 interface ChatPaneProps {
@@ -12,6 +13,8 @@ interface ChatPaneProps {
   busy: boolean;
   onSendText: (text: string) => void;
   onAnswer: (key: string, value: AnswerValue) => void;
+  editing: AnsweredQuestion | null;
+  onEdit: (item: AnsweredQuestion | null) => void;
 }
 
 function MessageBubble({ message }: { message: ChatMessage }) {
@@ -28,9 +31,11 @@ function MessageBubble({ message }: { message: ChatMessage }) {
   const tone =
     message.kind === 'clarification'
       ? 'bg-amber-50 text-amber-950 ring-1 ring-amber-200'
-      : message.kind === 'completion'
-        ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200'
-        : 'bg-stone-100 text-stone-800';
+      : message.kind === 'update'
+        ? 'bg-sky-50 text-sky-950 ring-1 ring-sky-200'
+        : message.kind === 'completion'
+          ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-200'
+          : 'bg-stone-100 text-stone-800';
 
   return (
     <div className="flex gap-2">
@@ -98,23 +103,43 @@ function CompletionCard() {
       <div>
         <p className="text-sm font-medium text-emerald-900">Documento completo</p>
         <p className="mt-0.5 text-xs leading-relaxed text-emerald-800">
-          Revisa la vista previa y expórtalo a Word. Si necesitas cambiar algo, escribe la
-          corrección en el chat.
+          Revisa la vista previa y expórtalo a Word. Si necesitas cambiar algo, abre «Respuestas» y
+          pulsa «Cambiar».
         </p>
       </div>
     </div>
   );
 }
 
-export function ChatPane({ view, busy, onSendText, onAnswer }: ChatPaneProps) {
+function EditingBanner({ item, onCancel }: { item: AnsweredQuestion; onCancel: () => void }) {
+  return (
+    <div className="mb-3 flex items-start justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+      <p className="min-w-0">
+        Cambiando <strong className="font-semibold">{item.question.label}</strong>. Valor actual:{' '}
+        <span className="break-words">{item.displayValue}</span>
+      </p>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="inline-flex shrink-0 items-center gap-1 font-medium underline underline-offset-2"
+      >
+        <X className="size-3" />
+        Cancelar
+      </button>
+    </div>
+  );
+}
+
+export function ChatPane({ view, busy, onSendText, onAnswer, editing, onEdit }: ChatPaneProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [showAnswers, setShowAnswers] = useState(false);
 
   // Scroll to the newest message whenever the conversation or the pending state changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the effect must re-run on new messages
   useEffect(() => {
     const element = scrollRef.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [view.conversation.messages.length, busy]);
+  }, [view.conversation.messages.length, busy, showAnswers]);
 
   return (
     <section className="no-print flex h-[62dvh] min-h-0 flex-col border-b border-stone-200 bg-white lg:h-auto lg:border-b-0 lg:border-r">
@@ -123,23 +148,49 @@ export function ChatPane({ view, busy, onSendText, onAnswer }: ChatPaneProps) {
           <Bot className="size-4 text-amber-600" />
           <span className="text-sm font-medium text-stone-900">Asistente</span>
         </div>
-        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-stone-400">
-          {view.llmEnabled ? 'IA activa' : 'Modo guiado'}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-stone-400">
+            {view.llmEnabled ? 'IA activa' : 'Modo guiado'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowAnswers((shown) => !shown)}
+            aria-pressed={showAnswers}
+            className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 px-2 py-1 text-xs font-medium text-stone-600 transition hover:bg-stone-50"
+          >
+            {showAnswers ? (
+              <MessageSquare className="size-3.5" />
+            ) : (
+              <ListChecks className="size-3.5" />
+            )}
+            {showAnswers ? 'Conversación' : `Respuestas (${view.answered.length})`}
+          </button>
+        </div>
       </div>
 
       <div ref={scrollRef} className="scroll-slim min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-5">
-        <div className="space-y-4">
-          {view.conversation.messages.map((message) => (
-            <MessageBubble key={message.id} message={message} />
-          ))}
-          {busy && (
-            <div className="flex items-center gap-2 pl-9 text-xs text-stone-400">
-              <Loader2 className="size-3.5 animate-spin" />
-              Pensando…
-            </div>
-          )}
-        </div>
+        {showAnswers ? (
+          <AnswersPanel
+            answered={view.answered}
+            disabled={busy || view.confirmation !== null}
+            onEdit={(item) => {
+              onEdit(item);
+              setShowAnswers(false);
+            }}
+          />
+        ) : (
+          <div className="space-y-4">
+            {view.conversation.messages.map((message) => (
+              <MessageBubble key={message.id} message={message} />
+            ))}
+            {busy && (
+              <div className="flex items-center gap-2 pl-9 text-xs text-stone-400">
+                <Loader2 className="size-3.5 animate-spin" />
+                Pensando…
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="shrink-0 border-t border-stone-200 bg-stone-50 p-4">
@@ -150,6 +201,18 @@ export function ChatPane({ view, busy, onSendText, onAnswer }: ChatPaneProps) {
             busy={busy}
             onSendText={onSendText}
           />
+        ) : editing ? (
+          <>
+            <EditingBanner item={editing} onCancel={() => onEdit(null)} />
+            <QuestionInput
+              key={`edit-${editing.question.key}`}
+              question={editing.question}
+              initialValue={editing.value}
+              busy={busy}
+              onSendText={onSendText}
+              onAnswer={onAnswer}
+            />
+          </>
         ) : view.question ? (
           <QuestionInput
             key={view.question.key}

@@ -37,6 +37,9 @@ describe('NDA mutuo', () => {
     const term = clauseText(document.blocks, 'Plazo');
     expect(term).toContain('3 años');
     expect(term).toContain('cinco (5) años');
+
+    const oneYear = renderDocument(mutualNda, confirmed({ ...mutualNdaValues, termYears: 1 }));
+    expect(clauseText(oneYear.blocks, 'Plazo')).toContain('duración de 1 año.');
   });
 
   it('adapta el plazo indefinido', () => {

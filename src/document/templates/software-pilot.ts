@@ -18,7 +18,7 @@ import {
 
 const metadata: TemplateMetadata = {
   id: 'software-pilot',
-  version: '1.0.0',
+  version: '1.1.0',
   title: 'Acuerdo de piloto de software B2B',
   description:
     'Acuerdo para que un cliente empresarial evalúe un producto de software durante un periodo limitado, con alcance, criterios de éxito, precio y propiedad del feedback definidos.',
@@ -32,7 +32,8 @@ const metadata: TemplateMetadata = {
   },
   legalReview: {
     status: 'pending',
-    notes: 'Pendiente de revisión por abogado español antes de su uso en producción.',
+    notes:
+      'Pendiente de revisión por abogado español antes de su uso en producción. v1.1.0: alcance de la licencia y reserva de derechos, ausencia de SLA y de uso en producción, propiedad intelectual del Producto, confidencialidad ampliada, protección de datos con encargo previo del artículo 28 RGPD, IVA y efectos de la terminación.',
   },
 };
 
@@ -221,6 +222,10 @@ const questions: Question[] = [
       { value: 'fees-paid', label: 'Lo abonado por el piloto' },
       { value: 'unlimited', label: 'Sin límite' },
     ],
+    validate: (value, answers) =>
+      value === 'fees-paid' && answers.fees?.value === 'free'
+        ? 'Un piloto gratuito no puede limitar la responsabilidad a lo abonado. Elige un importe fijo o sin límite.'
+        : null,
   },
   {
     key: 'liabilityCapAmount',
@@ -334,7 +339,11 @@ const clauses: Clause[] = [
     render: () => [
       {
         type: 'paragraph',
-        text: 'El Proveedor concede al Cliente una licencia limitada, no exclusiva, no sublicenciable e intransferible para acceder y utilizar el producto durante el Piloto, exclusivamente para su evaluación. El Cliente no podrá copiar, modificar, descompilar, realizar ingeniería inversa ni sublicenciar el producto, salvo en la medida permitida por la ley.',
+        text: 'El Proveedor concede al Cliente una licencia limitada, no exclusiva, no sublicenciable e intransferible para acceder al producto y utilizarlo durante el Piloto, en el ámbito interno del Cliente, por sus empleados y colaboradores autorizados, y exclusivamente para su evaluación.',
+      },
+      {
+        type: 'paragraph',
+        text: 'El Cliente no podrá copiar, modificar, traducir, descompilar ni realizar ingeniería inversa del producto, ni ponerlo a disposición de terceros, salvo en los supuestos expresamente permitidos por los artículos 100 y siguientes del Texto Refundido de la Ley de Propiedad Intelectual. Todos los derechos no concedidos expresamente quedan reservados al Proveedor.',
       },
     ],
   },
@@ -344,7 +353,7 @@ const clauses: Clause[] = [
     render: () => [
       {
         type: 'paragraph',
-        text: 'El Proveedor se obliga a: (i) facilitar el acceso al producto; (ii) prestar el soporte razonable para el desarrollo del Piloto; (iii) corregir las incidencias que impidan la evaluación; y (iv) informar al Cliente de los cambios relevantes que afecten al Piloto.',
+        text: 'El Proveedor se obliga a: (i) facilitar el acceso al producto; (ii) prestar el soporte razonable para el desarrollo del Piloto; (iii) realizar esfuerzos razonables para corregir las incidencias que impidan la evaluación; y (iv) informar al Cliente de los cambios relevantes que afecten al Piloto.',
       },
     ],
   },
@@ -354,7 +363,7 @@ const clauses: Clause[] = [
     render: () => [
       {
         type: 'paragraph',
-        text: 'El Cliente se obliga a: (i) designar un responsable del Piloto; (ii) utilizar el producto conforme a la documentación; (iii) proporcionar Feedback de forma razonable; (iv) cumplir la legislación aplicable; y (v) no utilizar el producto en producción sin autorización escrita del Proveedor.',
+        text: 'El Cliente se obliga a: (i) designar un responsable del Piloto; (ii) utilizar el producto conforme a la documentación; (iii) proporcionar Feedback de forma razonable; (iv) cumplir la legislación aplicable; (v) no utilizar el producto en producción ni para operaciones críticas sin autorización escrita del Proveedor; y (vi) mantener copias de seguridad de los datos que incorpore al producto.',
       },
     ],
   },
@@ -364,7 +373,7 @@ const clauses: Clause[] = [
     render: (ctx) => [
       {
         type: 'paragraph',
-        text: `Las Partes considerarán superado el Piloto cuando se cumplan los siguientes criterios: ${ctx.text('successCriteria')} Al finalizar, las Partes revisarán conjuntamente los resultados.`,
+        text: `Las Partes considerarán superado el Piloto cuando se cumplan los siguientes criterios: ${ctx.text('successCriteria')} Al finalizar, las Partes revisarán conjuntamente los resultados. La superación del Piloto no obliga a ninguna de las Partes a celebrar un contrato posterior.`,
       },
     ],
   },
@@ -376,7 +385,7 @@ const clauses: Clause[] = [
         type: 'paragraph',
         text:
           ctx.answers.fees?.value === 'paid'
-            ? `El Cliente abonará al Proveedor ${ctx.money('feeAmount')} por el Piloto, mediante transferencia bancaria en un plazo de treinta (30) días desde la fecha de factura.`
+            ? `El Cliente abonará al Proveedor ${ctx.money('feeAmount')} por el Piloto, más el IVA que corresponda, mediante transferencia bancaria en un plazo de treinta (30) días desde la fecha de factura.`
             : 'El Piloto no tiene coste para el Cliente.',
       },
     ],
@@ -387,7 +396,11 @@ const clauses: Clause[] = [
     render: (ctx) => [
       {
         type: 'paragraph',
-        text: feedbackClause(ctx.answers),
+        text: 'El Proveedor conserva todos los derechos de propiedad intelectual e industrial sobre el producto, su documentación y sus mejoras o desarrollos derivados. El Cliente conserva todos los derechos sobre sus datos y contenidos incorporados al producto. Ninguna disposición de este acuerdo implica cesión de derechos salvo lo previsto expresamente en esta cláusula.',
+      },
+      {
+        type: 'paragraph',
+        text: `Se entiende por «Feedback» las opiniones, sugerencias y comentarios sobre el producto que el Cliente comunique al Proveedor durante el Piloto. ${feedbackClause(ctx.answers)}`,
       },
     ],
   },
@@ -397,18 +410,30 @@ const clauses: Clause[] = [
     render: () => [
       {
         type: 'paragraph',
-        text: 'Cada Parte se obliga a mantener confidencial la información de la otra a la que acceda con motivo del Piloto y a utilizarla únicamente para su desarrollo. Esta obligación subsistirá durante tres (3) años desde la terminación del Piloto. No se aplicará a la información pública, conocida previamente, obtenida lícitamente de un tercero o que deba revelarse por ley.',
+        text: 'Cada Parte se obliga a mantener confidencial la información de la otra a la que acceda con motivo del Piloto, incluidos el producto, su documentación y los resultados de la evaluación, y a utilizarla únicamente para su desarrollo. Esta obligación subsistirá durante tres (3) años desde la terminación del Piloto, sin perjuicio de la protección que corresponda a los secretos empresariales conforme a la Ley 1/2019, de 20 de febrero, de Secretos Empresariales.',
+      },
+      {
+        type: 'paragraph',
+        text: 'No será confidencial la información que sea pública sin incumplimiento de este acuerdo, que la Parte receptora conociera previamente, que obtenga lícitamente de un tercero sin obligación de confidencialidad o que desarrolle de forma independiente. Si una Parte estuviera legalmente obligada a revelar información confidencial, lo notificará previamente a la otra en la medida en que la ley lo permita y revelará solo la parte exigida.',
       },
     ],
   },
   {
     key: 'dataProtection',
     title: 'Protección de datos',
-    when: (answers) => answers.dataProcessing?.value === true,
-    render: () => [
+    render: (ctx) => [
       {
         type: 'paragraph',
-        text: 'Si el Proveedor trata datos personales por cuenta del Cliente durante el Piloto, las Partes suscribirán el acuerdo de encargo de tratamiento conforme al artículo 28 del RGPD, que formará parte de este acuerdo. Hasta entonces, el Proveedor no tratará datos personales salvo lo estrictamente necesario para el Piloto.',
+        text:
+          ctx.value('dataProcessing') === null
+            ? ctx.text('dataProcessing')
+            : ctx.boolean('dataProcessing')
+              ? 'El Cliente actuará como responsable del tratamiento y el Proveedor como encargado respecto de los datos personales que este trate por cuenta del Cliente durante el Piloto. Antes de que el Proveedor acceda a esos datos, las Partes suscribirán un acuerdo de encargo de tratamiento conforme al artículo 28 del Reglamento (UE) 2016/679 (RGPD) y al artículo 33 de la Ley Orgánica 3/2018 (LOPDGDD), que formará parte de este acuerdo y prevalecerá en materia de protección de datos. El Cliente procurará utilizar en el Piloto datos ficticios, anonimizados o seudonimizados siempre que sea posible.'
+              : 'Las Partes no prevén que el Proveedor trate datos personales por cuenta del Cliente durante el Piloto, por lo que el Cliente utilizará exclusivamente datos ficticios o anonimizados. Si esta circunstancia cambiara, las Partes suscribirán un acuerdo de encargo de tratamiento conforme al artículo 28 del RGPD antes de que el Proveedor acceda a datos personales.',
+      },
+      {
+        type: 'paragraph',
+        text: 'Cada Parte tratará como responsable independiente los datos de contacto de los representantes y empleados de la otra, únicamente para gestionar este acuerdo y conforme al RGPD y a la LOPDGDD.',
       },
     ],
   },
@@ -418,7 +443,11 @@ const clauses: Clause[] = [
     render: () => [
       {
         type: 'paragraph',
-        text: 'El producto se proporciona «tal cual» y «según disponibilidad» para su evaluación. El Proveedor no garantiza que el producto esté libre de errores ni que satisfaga las expectativas del Cliente.',
+        text: 'Al tratarse de una evaluación, el producto se proporciona «tal cual» y «según disponibilidad». En la medida permitida por la ley, el Proveedor no otorga garantía alguna, expresa ni implícita, incluidas las de disponibilidad, ausencia de errores, rendimiento o idoneidad para un fin concreto, y no asume compromisos de nivel de servicio (SLA) durante el Piloto.',
+      },
+      {
+        type: 'paragraph',
+        text: 'El Proveedor garantiza que tiene los derechos necesarios para conceder la licencia de evaluación prevista en este acuerdo.',
       },
     ],
   },
@@ -438,7 +467,11 @@ const clauses: Clause[] = [
     render: (ctx) => [
       {
         type: 'paragraph',
-        text: `Cualquiera de las Partes podrá terminar el Piloto con un preaviso de ${ctx.number('terminationNoticeDays')} días. Podrá terminarse de inmediato por incumplimiento esencial no subsanado en quince (15) días desde la notificación.`,
+        text: `Cualquiera de las Partes podrá terminar el Piloto con un preaviso de ${ctx.text('terminationNoticeDays')} días. También podrá terminarlo de inmediato, mediante notificación escrita, si la otra Parte comete un incumplimiento esencial y no lo subsana en quince (15) días desde que se le notifique.`,
+      },
+      {
+        type: 'paragraph',
+        text: 'A la terminación del Piloto, el Cliente dejará de utilizar el producto y el Proveedor pondrá a disposición del Cliente, a su solicitud, los datos que este haya incorporado durante un plazo de treinta (30) días, transcurrido el cual podrá suprimirlos, sin perjuicio de lo previsto en el acuerdo de encargo de tratamiento que, en su caso, se haya suscrito. Las cláusulas de propiedad intelectual, confidencialidad, protección de datos, responsabilidad y ley aplicable subsistirán tras la terminación.',
       },
     ],
   },
@@ -459,7 +492,7 @@ const clauses: Clause[] = [
     render: (ctx) => [
       {
         type: 'paragraph',
-        text: `Este acuerdo se rige por la legislación española. Las Partes se someten, con renuncia expresa a cualquier otro fuero, a la jurisdicción exclusiva de los juzgados y tribunales de ${ctx.text('governingLawCity')}.`,
+        text: `Este acuerdo se rige por la legislación española. Las Partes se someten expresamente, con renuncia a cualquier otro fuero que pudiera corresponderles, a la jurisdicción exclusiva de los juzgados y tribunales de ${ctx.text('governingLawCity')}.`,
       },
     ],
   },

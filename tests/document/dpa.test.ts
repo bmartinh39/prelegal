@@ -8,6 +8,12 @@ function titles(blocks: DocumentBlock[]): string[] {
   return blocks.filter((block) => block.type === 'clause').map((block) => block.title);
 }
 
+function clauseText(blocks: DocumentBlock[], title: string): string {
+  const clause = blockFor(blocks, title);
+  if (clause?.type !== 'clause') throw new Error(`No existe la cláusula ${title}`);
+  return JSON.stringify(clause.blocks);
+}
+
 function blockFor(blocks: DocumentBlock[], title: string): DocumentBlock | undefined {
   return blocks.find((block) => block.type === 'clause' && block.title === title);
 }
@@ -19,9 +25,11 @@ describe('DPA (art. 28 RGPD)', () => {
     expect(clauseTitles).toEqual(
       expect.arrayContaining([
         'Partes y roles',
+        'Obligaciones y derechos del responsable',
         'Instrucciones del responsable',
         'Confidencialidad',
         'Seguridad',
+        'Subencargados',
         'Asistencia al responsable',
         'Violaciones de seguridad',
         'Auditoría',
@@ -30,21 +38,31 @@ describe('DPA (art. 28 RGPD)', () => {
     );
   });
 
-  it('incluye subencargados y transferencias solo cuando se confirman', () => {
+  it('incluye transferencias solo cuando se confirman', () => {
     const withThem = renderDocument(dpa, confirmed(dpaValues));
-    expect(titles(withThem.blocks)).toContain('Subencargados');
     expect(titles(withThem.blocks)).toContain('Transferencias internacionales');
 
     const withoutThem = renderDocument(
       dpa,
-      confirmed({
-        ...dpaValues,
-        hasSubprocessors: false,
-        internationalTransfers: false,
-      }),
+      confirmed({ ...dpaValues, internationalTransfers: false }),
     );
-    expect(titles(withoutThem.blocks)).not.toContain('Subencargados');
     expect(titles(withoutThem.blocks)).not.toContain('Transferencias internacionales');
+  });
+
+  it('regula el subencargo con y sin subencargados autorizados', () => {
+    const withList = clauseText(renderDocument(dpa, confirmed(dpaValues)).blocks, 'Subencargados');
+    expect(withList).toContain('autorización general');
+    expect(withList).toContain('Zendesk');
+    expect(withList).toContain('oponerse');
+    expect(withList).toContain('plenamente responsable');
+
+    const withoutList = clauseText(
+      renderDocument(dpa, confirmed({ ...dpaValues, hasSubprocessors: false })).blocks,
+      'Subencargados',
+    );
+    expect(withoutList).toContain('autorización previa por escrito, específica o general');
+    expect(withoutList).toContain('plenamente responsable');
+    expect(withoutList).not.toContain('Zendesk');
   });
 
   it('incorpora el anexo I con los detalles del tratamiento', () => {

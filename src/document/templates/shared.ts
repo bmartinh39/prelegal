@@ -1,4 +1,4 @@
-import type { Answers, AnswerValue } from '../types';
+import type { Answers, AnswerValue, ClauseContext } from '../types';
 
 export function requiredText(min = 2, max = 300) {
   return (value: AnswerValue): string | null => {
@@ -52,6 +52,13 @@ export function dateAfter(otherKey: string, message: string) {
     }
     return null;
   };
+}
+
+/** "1 año" / "3 años"; the pending placeholder while the answer is missing. */
+export function quantity(ctx: ClauseContext, key: string, singular: string, plural: string) {
+  const value = ctx.value(key);
+  if (typeof value !== 'number') return ctx.text(key);
+  return `${value} ${value === 1 ? singular : plural}`;
 }
 
 export function splitList(value: string): string[] {

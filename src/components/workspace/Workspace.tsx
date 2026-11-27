@@ -4,7 +4,7 @@ import { ArrowLeft, Download, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { AnswerValue } from '@/document/types';
-import type { DraftView } from '@/server/drafts';
+import type { AnsweredQuestion, DraftView } from '@/server/drafts';
 import { ChatPane } from './ChatPane';
 import { DocumentPane } from './DocumentPane';
 
@@ -12,6 +12,7 @@ export function Workspace({ initialView }: { initialView: DraftView }) {
   const [view, setView] = useState(initialView);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AnsweredQuestion | null>(null);
 
   const send = async (path: string, body: unknown) => {
     setBusy(true);
@@ -33,7 +34,16 @@ export function Workspace({ initialView }: { initialView: DraftView }) {
         throw new Error(message);
       }
 
-      setView(data as DraftView);
+      const next = data as DraftView;
+      setView(next);
+      // Keep the edit open only while the assistant is still asking about that answer.
+      const last = next.conversation.messages.at(-1);
+      const key = editing?.question.key;
+      const stillEditing =
+        key !== undefined &&
+        (next.confirmation?.key === key ||
+          (!next.confirmation && last?.kind === 'clarification' && last.questionKey === key));
+      if (!stillEditing) setEditing(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo actualizar el borrador.');
     } finally {
@@ -42,7 +52,7 @@ export function Workspace({ initialView }: { initialView: DraftView }) {
   };
 
   const sendText = (text: string) => {
-    void send('/messages', { text });
+    void send('/messages', { text, questionKey: editing?.question.key });
   };
 
   const sendAnswer = (key: string, value: AnswerValue) => {
@@ -122,7 +132,14 @@ export function Workspace({ initialView }: { initialView: DraftView }) {
       )}
 
       <main className="flex-1 overflow-y-auto lg:grid lg:min-h-0 lg:grid-cols-[minmax(380px,44%)_1fr] lg:overflow-hidden">
-        <ChatPane view={view} busy={busy} onSendText={sendText} onAnswer={sendAnswer} />
+        <ChatPane
+          view={view}
+          busy={busy}
+          onSendText={sendText}
+          onAnswer={sendAnswer}
+          editing={editing}
+          onEdit={setEditing}
+        />
         <DocumentPane view={view} />
       </main>
     </div>

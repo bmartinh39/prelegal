@@ -22,8 +22,11 @@ describe('InterviewService', () => {
     const { draft, conversation } = start();
     const result = await new InterviewService(draft, conversation).receiveText('Acme Iberia, S.L.');
 
-    expect(result.draft.answers.partyAName.state).toBe('proposed');
-    expect(result.conversation.pendingConfirmation?.key).toBe('partyAName');
+    expect(result.draft.answers.partyAName).toBeUndefined();
+    expect(result.conversation.pendingConfirmation).toMatchObject({
+      key: 'partyAName',
+      value: 'Acme Iberia, S.L.',
+    });
     expect(result.conversation.messages.at(-1)?.kind).toBe('confirmation');
   });
 
@@ -107,5 +110,84 @@ describe('InterviewService', () => {
     const document = draft.render({ requireComplete: true });
     expect(document.incomplete).toBe(false);
     expect(JSON.stringify(document.blocks)).toContain('Acme Iberia, S.L.');
+  });
+});
+
+describe('InterviewService · cambios y ambigüedad', () => {
+  function completeDraft() {
+    return Draft.fromSnapshot(mutualNda, {
+      id: 'draft-3',
+      templateId: 'mutual-nda',
+      templateVersion: mutualNda.version,
+      answers: confirmed(mutualNdaValues),
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  it('cambia una respuesta anterior tras confirmarla', async () => {
+    const draft = completeDraft();
+    const conversation = InterviewService.start(draft, now).conversation;
+    const proposed = await new InterviewService(draft, conversation).receiveText(
+      'Gamma Labs, S.L.',
+      'partyBName',
+    );
+    expect(proposed.draft.answers.partyBName.value).toBe('Beta Ventures, S.A.');
+
+    const result = await new InterviewService(proposed.draft, proposed.conversation).receiveText(
+      'sí',
+    );
+    expect(result.draft.answers.partyBName.value).toBe('Gamma Labs, S.L.');
+    expect(result.conversation.messages.at(-2)?.kind).toBe('update');
+    expect(result.conversation.messages.at(-1)?.kind).toBe('completion');
+  });
+
+  it('mantiene el valor anterior si se rechaza el cambio propuesto', async () => {
+    const draft = completeDraft();
+    const conversation = InterviewService.start(draft, now).conversation;
+    const proposed = await new InterviewService(draft, conversation).receiveText(
+      'Gamma Labs, S.L.',
+      'partyBName',
+    );
+    const result = await new InterviewService(proposed.draft, proposed.conversation).receiveText(
+      'no',
+    );
+
+    expect(result.draft.answers.partyBName.value).toBe('Beta Ventures, S.A.');
+    expect(result.conversation.pendingConfirmation).toBeNull();
+    // The follow-up stays on the edited answer so the user can type the right value.
+    expect(result.conversation.messages.at(-1)).toMatchObject({
+      kind: 'clarification',
+      questionKey: 'partyBName',
+    });
+  });
+
+  it('retira y vuelve a preguntar las respuestas que dependían del cambio', () => {
+    const draft = completeDraft();
+    const conversation = InterviewService.start(draft, now).conversation;
+    const indefinite = new InterviewService(draft, conversation).receiveAnswer(
+      'termType',
+      'indefinite',
+    );
+    expect(indefinite.draft.answers.termYears).toBeUndefined();
+
+    const fixed = new InterviewService(indefinite.draft, indefinite.conversation).receiveAnswer(
+      'termType',
+      'fixed',
+    );
+    expect(fixed.draft.nextQuestion?.key).toBe('termYears');
+    expect(fixed.conversation.messages.at(-1)?.questionKey).toBe('termYears');
+  });
+
+  it('pide confirmación cuando la interpretación es dudosa', async () => {
+    const draft = completeDraft().remove('returnOrDestroy', now);
+    const conversation = InterviewService.start(draft, now).conversation;
+    expect(draft.nextQuestion?.key).toBe('returnOrDestroy');
+
+    const result = await new InterviewService(draft, conversation).receiveText('destruir');
+    expect(result.draft.answers.returnOrDestroy).toBeUndefined();
+    expect(result.conversation.pendingConfirmation?.key).toBe('returnOrDestroy');
+    expect(result.conversation.messages.at(-1)?.text).toMatch(/No estoy seguro/);
   });
 });
