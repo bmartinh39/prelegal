@@ -20,7 +20,10 @@ export function auditTemplateProvenance(templates: readonly TemplateVersion[]): 
       issues.push({ templateId: id, message: `${prefix}: falta la referencia de la fuente.` });
     }
     if (!source.reuseTerms.trim()) {
-      issues.push({ templateId: id, message: `${prefix}: faltan las condiciones de reutilización.` });
+      issues.push({
+        templateId: id,
+        message: `${prefix}: faltan las condiciones de reutilización.`,
+      });
     }
     if (legalReview.status === 'approved') {
       if (!legalReview.reviewer?.trim()) {

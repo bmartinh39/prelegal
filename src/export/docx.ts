@@ -89,7 +89,9 @@ function signatures(parties: SignatureParty[]): Table {
                   : []),
                 new Paragraph({
                   spacing: { before: 360, after: 80 },
-                  children: [new TextRun({ text: 'Firma: ______________________________', size: 20 })],
+                  children: [
+                    new TextRun({ text: 'Firma: ______________________________', size: 20 }),
+                  ],
                 }),
                 new Paragraph({
                   children: [

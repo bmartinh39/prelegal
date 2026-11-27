@@ -6,7 +6,7 @@ import { confirmed, pilotValues } from '../helpers/answers';
 
 function clauseText(blocks: DocumentBlock[], title: string): string {
   const clause = blocks.find((block) => block.type === 'clause' && block.title === title);
-  if (!clause || clause.type !== 'clause') throw new Error(`No existe la cláusula ${title}`);
+  if (clause?.type !== 'clause') throw new Error(`No existe la cláusula ${title}`);
   return JSON.stringify(clause.blocks);
 }
 
@@ -18,10 +18,7 @@ describe('acuerdo de piloto', () => {
   });
 
   it('omite el importe cuando el piloto es gratuito', () => {
-    const document = renderDocument(
-      softwarePilot,
-      confirmed({ ...pilotValues, fees: 'free' }),
-    );
+    const document = renderDocument(softwarePilot, confirmed({ ...pilotValues, fees: 'free' }));
     expect(clauseText(document.blocks, 'Precio')).toContain('no tiene coste');
   });
 
@@ -34,7 +31,13 @@ describe('acuerdo de piloto', () => {
       softwarePilot,
       confirmed({ ...pilotValues, dataProcessing: false, exclusivity: false }),
     );
-    expect(without.blocks.some((block) => block.type === 'clause' && block.title === 'Protección de datos')).toBe(false);
-    expect(without.blocks.some((block) => block.type === 'clause' && block.title === 'Exclusividad')).toBe(false);
+    expect(
+      without.blocks.some(
+        (block) => block.type === 'clause' && block.title === 'Protección de datos',
+      ),
+    ).toBe(false);
+    expect(
+      without.blocks.some((block) => block.type === 'clause' && block.title === 'Exclusividad'),
+    ).toBe(false);
   });
 });

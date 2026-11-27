@@ -1,4 +1,4 @@
-import { TemplateVersion } from './TemplateVersion';
+import type { TemplateVersion } from './TemplateVersion';
 import type { Answers, Question } from './types';
 import { isAnswered } from './validation';
 
@@ -16,7 +16,10 @@ export class InterviewEngine {
   }
 
   nextQuestion(answers: Answers): Question | null {
-    return this.applicableQuestions(answers).find((question) => !isAnswered(answers[question.key])) ?? null;
+    return (
+      this.applicableQuestions(answers).find((question) => !isAnswered(answers[question.key])) ??
+      null
+    );
   }
 
   missingQuestions(answers: Answers): Question[] {

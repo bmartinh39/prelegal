@@ -25,9 +25,9 @@ describe('InterviewEngine', () => {
     });
 
     const engine = new InterviewEngine(mutualNda);
-    expect(engine.applicableQuestions(answers).some((question) => question.key === 'termYears')).toBe(
-      false,
-    );
+    expect(
+      engine.applicableQuestions(answers).some((question) => question.key === 'termYears'),
+    ).toBe(false);
     expect(engine.nextQuestion(answers)?.key).toBe('confidentialityYears');
   });
 

@@ -11,7 +11,8 @@ export function isValidIsoDate(value: string): boolean {
 export function isPresent(value: AnswerValue | undefined): boolean {
   if (value === null || value === undefined) return false;
   if (typeof value === 'string') return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0 && value.every((item) => item.trim().length > 0);
+  if (Array.isArray(value))
+    return value.length > 0 && value.every((item) => item.trim().length > 0);
   return true;
 }
 
@@ -58,7 +59,10 @@ export function validateAnswer(
       break;
     }
     case 'choice': {
-      if (typeof value !== 'string' || !question.options?.some((option) => option.value === value)) {
+      if (
+        typeof value !== 'string' ||
+        !question.options?.some((option) => option.value === value)
+      ) {
         return 'Selecciona una de las opciones disponibles.';
       }
       break;

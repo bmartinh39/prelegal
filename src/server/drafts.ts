@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { displayAnswer } from '@/conversation/display';
-import { isLlmConfigured } from '@/conversation/interpret';
 import { InterviewService } from '@/conversation/InterviewService';
+import { isLlmConfigured } from '@/conversation/interpret';
 import type { ConversationState } from '@/conversation/types';
 import { getDatabase } from '@/db/database';
-import { DraftRepository, type DraftRecord } from '@/db/drafts';
+import { type DraftRecord, DraftRepository } from '@/db/drafts';
 import { Draft } from '@/document/Draft';
 import { slugify } from '@/document/format';
 import { InterviewEngine, type InterviewProgress } from '@/document/InterviewEngine';
@@ -130,11 +130,7 @@ export class DraftService {
     return { buffer, filename };
   }
 
-  private persist(
-    record: DraftRecord,
-    draft: Draft,
-    conversation: ConversationState,
-  ): DraftView {
+  private persist(record: DraftRecord, draft: Draft, conversation: ConversationState): DraftView {
     const updated: DraftRecord = {
       ...record,
       answers: draft.answers,

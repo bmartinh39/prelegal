@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { openDatabase } from '@/db/database';
-import { DraftRepository, type DraftRecord } from '@/db/drafts';
+import { type DraftRecord, DraftRepository } from '@/db/drafts';
 
 function record(): DraftRecord {
   return {

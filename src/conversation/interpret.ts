@@ -139,8 +139,7 @@ function coerceValue(question: Question, value: unknown): AnswerValue | null {
     case 'list':
       return Array.isArray(value) && value.every((item) => typeof item === 'string') ? value : null;
     case 'choice':
-      return typeof value === 'string' &&
-        question.options?.some((option) => option.value === value)
+      return typeof value === 'string' && question.options?.some((option) => option.value === value)
         ? value
         : null;
     default:

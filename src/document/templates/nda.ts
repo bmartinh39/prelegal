@@ -7,12 +7,7 @@ import type {
   SignatureParty,
   TemplateMetadata,
 } from '../types';
-import {
-  cifValidator,
-  integerBetween,
-  requiredLongText,
-  requiredText,
-} from './shared';
+import { cifValidator, integerBetween, requiredLongText, requiredText } from './shared';
 
 type NdaMode = 'mutual' | 'unilateral';
 
@@ -273,7 +268,7 @@ function ndaClauses(mode: NdaMode): Clause[] {
     {
       key: 'definition',
       title: 'Información confidencial',
-      render: (ctx) => [
+      render: () => [
         {
           type: 'paragraph',
           text: mutual
@@ -285,7 +280,7 @@ function ndaClauses(mode: NdaMode): Clause[] {
     {
       key: 'obligations',
       title: 'Obligaciones de confidencialidad',
-      render: (ctx) => [
+      render: () => [
         {
           type: 'paragraph',
           text: mutual

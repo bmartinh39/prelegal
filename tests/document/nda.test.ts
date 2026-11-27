@@ -11,7 +11,7 @@ function clauseTitles(blocks: DocumentBlock[]): string[] {
 
 function clauseText(blocks: DocumentBlock[], title: string): string {
   const clause = blocks.find((block) => block.type === 'clause' && block.title === title);
-  if (!clause || clause.type !== 'clause') throw new Error(`No existe la cláusula ${title}`);
+  if (clause?.type !== 'clause') throw new Error(`No existe la cláusula ${title}`);
   return JSON.stringify(clause.blocks);
 }
 

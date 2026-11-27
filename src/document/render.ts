@@ -1,7 +1,7 @@
 import { ClauseSelector } from './ClauseSelector';
 import { formatEuro, formatSpanishDate } from './format';
 import { InterviewEngine } from './InterviewEngine';
-import { TemplateVersion } from './TemplateVersion';
+import type { TemplateVersion } from './TemplateVersion';
 import type { Answers, ClauseContext, DocumentBlock, RenderedDocument } from './types';
 
 export interface RenderOptions {
@@ -79,10 +79,12 @@ export function renderDocument(
   const missing = new InterviewEngine(template).missingQuestions(confirmed);
 
   if (options.requireComplete && missing.length > 0) {
-    throw new IncompleteDocumentError(missing.map((question) => ({
-      key: question.key,
-      label: question.label,
-    })));
+    throw new IncompleteDocumentError(
+      missing.map((question) => ({
+        key: question.key,
+        label: question.label,
+      })),
+    );
   }
 
   const context = buildClauseContext(template, confirmed);

@@ -24,14 +24,7 @@ const chatMessageSchema = z.object({
   id: z.string(),
   role: z.enum(['assistant', 'user']),
   text: z.string(),
-  kind: z.enum([
-    'greeting',
-    'question',
-    'answer',
-    'clarification',
-    'confirmation',
-    'completion',
-  ]),
+  kind: z.enum(['greeting', 'question', 'answer', 'clarification', 'confirmation', 'completion']),
   questionKey: z.string().optional(),
   createdAt: z.string(),
 });
@@ -100,7 +93,9 @@ export class DraftRepository {
   }
 
   get(id: string): DraftRecord | null {
-    const row = this.database.prepare('SELECT * FROM drafts WHERE id = ?').get(id) as Row | undefined;
+    const row = this.database.prepare('SELECT * FROM drafts WHERE id = ?').get(id) as
+      | Row
+      | undefined;
     return row ? parseRow(row) : null;
   }
 

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { AnswerValidationError, Draft } from '@/document/Draft';
+import { AnswerValidationError, type Draft } from '@/document/Draft';
 import type { AnswerValue, Question } from '@/document/types';
 import { parseYesNo } from '@/lib/text';
 import { displayAnswer } from './display';
@@ -205,12 +205,7 @@ export class InterviewService {
 
     if (question) {
       messages.push(
-        assistantMessage(
-          `De acuerdo. ${question.prompt}`,
-          'clarification',
-          now,
-          question.key,
-        ),
+        assistantMessage(`De acuerdo. ${question.prompt}`, 'clarification', now, question.key),
       );
     }
 
@@ -236,12 +231,7 @@ export class InterviewService {
         messages: [
           ...this.state.messages,
           userMessage,
-          assistantMessage(
-            `${message}\n\n${question.prompt}`,
-            'clarification',
-            now,
-            question.key,
-          ),
+          assistantMessage(`${message}\n\n${question.prompt}`, 'clarification', now, question.key),
         ],
         pendingConfirmation: null,
       },

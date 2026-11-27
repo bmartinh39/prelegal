@@ -1,10 +1,10 @@
 import { InterviewEngine } from './InterviewEngine';
-import { renderDocument, type RenderOptions } from './render';
-import { TemplateVersion } from './TemplateVersion';
+import { type RenderOptions, renderDocument } from './render';
+import type { TemplateVersion } from './TemplateVersion';
 import type {
   Answer,
-  Answers,
   AnswerState,
+  Answers,
   AnswerValue,
   Question,
   RenderedDocument,

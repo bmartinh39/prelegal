@@ -20,9 +20,7 @@ function format(value: AnswerValue): string {
 describe('InterviewService', () => {
   it('pide confirmación antes de fijar un dato crítico', async () => {
     const { draft, conversation } = start();
-    const result = await new InterviewService(draft, conversation).receiveText(
-      'Acme Iberia, S.L.',
-    );
+    const result = await new InterviewService(draft, conversation).receiveText('Acme Iberia, S.L.');
 
     expect(result.draft.answers.partyAName.state).toBe('proposed');
     expect(result.conversation.pendingConfirmation?.key).toBe('partyAName');
@@ -78,7 +76,9 @@ describe('InterviewService', () => {
       updatedAt: now,
     });
     const conversation = InterviewService.start(draft, now).conversation;
-    const result = await new InterviewService(draft, conversation).receiveText('mañana por la tarde');
+    const result = await new InterviewService(draft, conversation).receiveText(
+      'mañana por la tarde',
+    );
 
     expect(result.draft.nextQuestion?.key).toBe('effectiveDate');
     expect(result.conversation.messages.at(-1)?.kind).toBe('clarification');
@@ -96,10 +96,7 @@ describe('InterviewService', () => {
       conversation = result.conversation;
 
       if (conversation.pendingConfirmation) {
-        const confirmedResult = await new InterviewService(
-          draft,
-          conversation,
-        ).receiveText('sí');
+        const confirmedResult = await new InterviewService(draft, conversation).receiveText('sí');
         draft = confirmedResult.draft;
         conversation = confirmedResult.conversation;
       }

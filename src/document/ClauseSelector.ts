@@ -1,4 +1,4 @@
-import { TemplateVersion } from './TemplateVersion';
+import type { TemplateVersion } from './TemplateVersion';
 import type { Answers, Clause } from './types';
 
 export class ClauseSelector {

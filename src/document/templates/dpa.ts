@@ -1,18 +1,6 @@
 import { TemplateVersion } from '../TemplateVersion';
-import type {
-  Clause,
-  ClauseContext,
-  Question,
-  SignatureParty,
-  TemplateMetadata,
-} from '../types';
-import {
-  cifValidator,
-  integerBetween,
-  requiredLongText,
-  requiredText,
-  splitList,
-} from './shared';
+import type { Clause, ClauseContext, Question, SignatureParty, TemplateMetadata } from '../types';
+import { cifValidator, integerBetween, requiredLongText, requiredText, splitList } from './shared';
 
 const metadata: TemplateMetadata = {
   id: 'dpa',
